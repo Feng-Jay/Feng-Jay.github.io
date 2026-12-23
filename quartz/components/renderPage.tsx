@@ -23,7 +23,7 @@ interface RenderComponents {
 }
 
 const headerRegex = new RegExp(/h[1-6]/)
-const stylesheetVersion = Date.now().toString(36)
+const assetVersion = Date.now().toString(36)
 export function pageResources(
   baseDir: FullSlug | RelativeURL,
   fileData: QuartzPluginData,
@@ -35,7 +35,7 @@ export function pageResources(
   const resources: StaticResources = {
     css: [
       {
-        content: `${joinSegments(baseDir, "index.css")}?v=${stylesheetVersion}`,
+        content: `${joinSegments(baseDir, "index.css")}?v=${assetVersion}`,
       },
       ...staticResources.css,
     ],
@@ -57,7 +57,7 @@ export function pageResources(
   }
 
   resources.js.push({
-    src: joinSegments(baseDir, "postscript.js"),
+    src: `${joinSegments(baseDir, "postscript.js")}?v=${assetVersion}`,
     loadTime: "afterDOMReady",
     moduleType: "module",
     contentType: "external",

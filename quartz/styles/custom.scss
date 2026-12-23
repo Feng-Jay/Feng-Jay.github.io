@@ -640,8 +640,7 @@ body[data-slug="index"] article.shell-home + hr {
   }
 
   .shell-keyboard-tip,
-  .shell-user,
-  .shell-output:empty {
+  .shell-user {
     display: none;
   }
 
@@ -674,6 +673,11 @@ body[data-slug="index"] article.shell-home + hr {
     overflow: visible;
     overflow-wrap: anywhere;
     scrollbar-gutter: auto;
+
+    &:empty {
+      border: 0;
+      padding: 0;
+    }
   }
 
   .shell-echo .shell-prompt {
@@ -713,7 +717,7 @@ body[data-slug="index"] article.shell-home + hr {
   .shell-examples {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: clamp(4px, 2vw, 12px);
     margin-top: 6px;
     font-size: 0.8125rem;
   }
@@ -730,6 +734,10 @@ body[data-slug="index"] article.shell-home + hr {
     text-underline-offset: 4px;
     text-decoration-color: var(--shell-line);
     cursor: pointer;
+  }
+
+  .shell-workspace:has(.shell-output:empty) + .shell-hint [data-command="clear"] {
+    display: none;
   }
 }
 

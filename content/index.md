@@ -45,7 +45,8 @@ cssclasses:
 Try
 <button type="button" data-command="help" aria-controls="terminal-output">help</button>
 <button type="button" data-command="ls" aria-controls="terminal-output">ls</button>
-<button type="button" data-command="tree notes" aria-controls="terminal-output">tree notes</button>
+<button type="button" data-command="tree /notes" aria-controls="terminal-output">tree /notes</button>
+<button type="button" data-command="clear" aria-controls="terminal-output">clear</button>
 </div>
 </div>
 </div>

@@ -25,50 +25,64 @@ export const NotesHome: QuartzComponent = (props) => {
           </h1>
           {nodes.length > 0 && (
             <div class="notes-map" role="group" aria-label="Note graph">
-              <button
-                type="button"
-                class="map-toggle"
-                aria-label="Expand graph"
-                aria-expanded="false"
-                aria-controls="note-network"
-              >
-                <Icon path="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
-              </button>
+              <div class="map-tools">
+                <button
+                  type="button"
+                  class="map-toggle"
+                  aria-label="Expand graph"
+                  title="Expand graph"
+                  aria-expanded="false"
+                  aria-controls="note-network"
+                >
+                  <Icon path="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+                  <Icon path="M6 6l12 12M6 18 18 6" />
+                </button>
+                <button type="button" class="map-in" aria-label="Zoom in" title="Zoom in">
+                  <Icon path="M5 12h14M12 5v14" />
+                </button>
+                <button type="button" class="map-reset" aria-label="Reset zoom" title="Reset zoom">
+                  100%
+                </button>
+                <button type="button" class="map-out" aria-label="Zoom out" title="Zoom out">
+                  <Icon path="M5 12h14" />
+                </button>
+              </div>
               <div id="note-network">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  {links.map(({ source, target, reference }) => (
-                    <line
-                      x1={source.x}
-                      y1={source.y}
-                      x2={target.x}
-                      y2={target.y}
-                      vector-effect="non-scaling-stroke"
-                      data-source={source.slug}
-                      data-target={target.slug}
-                      class={reference ? "map-reference" : "map-tag-link"}
+                <div class="map-plane">
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {links.map(({ source, target, reference }) => (
+                      <line
+                        x1={source.x}
+                        y1={source.y}
+                        x2={target.x}
+                        y2={target.y}
+                        vector-effect="non-scaling-stroke"
+                        data-source={source.slug}
+                        data-target={target.slug}
+                        class={reference ? "map-reference" : "map-tag-link"}
+                      />
+                    ))}
+                  </svg>
+                  {nodes.map(({ slug, x, y, label, kind, degree }) => (
+                    <a
+                      href={resolveRelative(fileData.slug!, slug)}
+                      aria-label={label}
+                      class="map-node"
+                      draggable={false}
+                      data-node={slug}
+                      data-kind={kind}
+                      style={{
+                        left: x + "%",
+                        top: y + "%",
+                        "--size": 8 + Math.min(degree, 6) + "px",
+                      }}
                     />
                   ))}
-                </svg>
-                {nodes.map(({ slug, x, y, label, kind, degree }) => (
-                  <a
-                    href={resolveRelative(fileData.slug!, slug)}
-                    aria-label={label}
-                    class="map-node"
-                    data-node={slug}
-                    data-kind={kind}
-                    style={{
-                      left: x + "%",
-                      top: y + "%",
-                      "--size": 8 + Math.min(degree, 6) + "px",
-                    }}
-                  />
-                ))}
+                </div>
               </div>
-              <div class="map-caption">
-                <span class="map-label" />
-                <span class="map-legend">
-                  Filled dots are notes. Rings are shared tags. Solid lines show direct links.
-                </span>
+              <div class="map-label" aria-hidden="true" />
+              <div class="map-legend">
+                Filled dots are notes. Rings are shared tags. Solid lines show direct links.
               </div>
             </div>
           )}
