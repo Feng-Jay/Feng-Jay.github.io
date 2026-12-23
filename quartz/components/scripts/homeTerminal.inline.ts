@@ -72,7 +72,7 @@ function setupHomeTerminal() {
   const form = document.querySelector<HTMLFormElement>(".shell-command-line")
   const output = document.querySelector<HTMLElement>("#terminal-output")
   const input = form?.querySelector<HTMLInputElement>("#shell-command")
-  const activePrompt = form?.querySelector<HTMLElement>(".shell-prompt")
+  const activePrompt = form?.querySelector<HTMLElement>(".shell-prompt-path")
   if (!form || !output || !input || !activePrompt) return
   bindHomeTerminal(form, output, input, activePrompt)
 }
@@ -88,6 +88,8 @@ function bindHomeTerminal(
   }
 
   const commandButtons = document.querySelectorAll<HTMLButtonElement>("[data-command]")
+  const compact = window.matchMedia("(max-width: 700px), (max-height: 540px)")
+  const touch = window.matchMedia("(pointer: coarse)")
   const history: string[] = []
   const noteFiles = new Map<string, ContentRecord>()
   const noteDirectories = new Set<string>(["notes"])
@@ -138,17 +140,14 @@ function bindHomeTerminal(
     return path ? `~/${path}` : "~"
   }
 
-  function promptText() {
-    return `fengjie@wise:${displayDirectory()}$`
-  }
-
   function updatePrompt() {
-    activePrompt.textContent = promptText()
+    activePrompt.textContent = `${displayDirectory()}$`
   }
 
   function resetOutputScroll() {
     window.requestAnimationFrame(() => {
       output.scrollTop = 0
+      if (compact.matches) form.scrollIntoView({ block: "start", behavior: "instant" })
     })
   }
 
@@ -157,7 +156,7 @@ function bindHomeTerminal(
     line.className = "shell-echo"
     const prompt = document.createElement("span")
     prompt.className = "shell-prompt"
-    prompt.textContent = promptText()
+    prompt.textContent = `fengjie@wise:${displayDirectory()}$`
     line.append(prompt, document.createTextNode(` ${command}`))
     return line
   }
@@ -499,6 +498,7 @@ function bindHomeTerminal(
     event.preventDefault()
     const command = input.value
     input.value = ""
+    if (touch.matches && command.trim()) input.blur()
     void runCommand(command)
   }
 
@@ -544,10 +544,15 @@ function bindHomeTerminal(
     const command = button.dataset.command
     if (!command) return
     void runCommand(command)
-    input.focus({ preventScroll: true })
+    focusOnDesktop()
+  }
+
+  function focusOnDesktop() {
+    if (!compact.matches && !touch.matches) input.focus({ preventScroll: true })
   }
 
   updatePrompt()
+  focusOnDesktop()
   form.addEventListener("submit", onSubmit)
   input.addEventListener("keydown", onKeyDown)
   commandButtons.forEach((button) => button.addEventListener("click", onCommandClick))

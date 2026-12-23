@@ -15,6 +15,8 @@ cssclasses:
 <button type="button" data-command="about" aria-controls="terminal-output">/about</button>
 <button type="button" data-command="research" aria-controls="terminal-output">/research</button>
 <button type="button" data-command="publications" aria-controls="terminal-output">/publications</button>
+</nav>
+<nav aria-label="Links">
 <a href="./notes" data-router-ignore data-no-popover="true"><span>/notes</span></a>
 <a href="https://github.com/Feng-Jay">/github</a>
 </nav>
@@ -27,18 +29,25 @@ cssclasses:
 <p>Ph.D. Student @ WISE Lab, Tianjin University</p>
 <p>I build practical techniques for more reliable software with program analysis and large language models.</p>
 </div>
-<p class="shell-dim">Type <kbd>help</kbd> to explore, or use the shortcuts above. Tab completes commands.</p>
+<p class="shell-dim shell-keyboard-tip">Type <kbd>help</kbd> to explore, or use the shortcuts above. Tab completes commands.</p>
 </section>
 <div class="shell-workspace">
 <form class="shell-command-line" autocomplete="off">
-<label for="shell-command"><span class="shell-prompt">fengjie@wise:~$</span></label>
-<input id="shell-command" name="command" type="text" inputmode="text" spellcheck="false" autofocus aria-describedby="shell-hint" />
+<label for="shell-command" class="shell-prompt"><span class="shell-user">fengjie@wise:</span><span class="shell-prompt-path">~$</span></label>
+<input id="shell-command" name="command" type="text" inputmode="text" autocapitalize="none" autocorrect="off" enterkeyhint="go" spellcheck="false" aria-label="Terminal command" aria-describedby="shell-hint" placeholder="Type a command" />
 <button type="submit" aria-label="Run command">enter ↵</button>
 </form>
-<section class="shell-output" id="terminal-output" aria-label="Command output" aria-live="polite" aria-atomic="true">
-</section>
+<section class="shell-output" id="terminal-output" aria-label="Command output" aria-live="polite" aria-atomic="true"></section>
 </div>
-<p class="shell-hint" id="shell-hint">Try: ls · cat about.md · cd notes · ls research · cat research/paper_reading.md · open notes</p>
+<div class="shell-hint" id="shell-hint">
+<span class="shell-keyboard-tip">Try: ls · cat about.md · cd notes · ls research · cat research/paper_reading.md · open notes</span>
+<div class="shell-examples">
+Try
+<button type="button" data-command="help" aria-controls="terminal-output">help</button>
+<button type="button" data-command="ls" aria-controls="terminal-output">ls</button>
+<button type="button" data-command="tree notes" aria-controls="terminal-output">tree notes</button>
+</div>
+</div>
 </div>
 <div hidden data-terminal-template="help">
 <div class="shell-result shell-help">
