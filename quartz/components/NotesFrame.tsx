@@ -8,9 +8,15 @@ import style from "./styles/notesArticle.scss"
 
 const ThemeToggle = Darkmode()
 export const topics = {
-  research: { name: "Research", icon: "M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7.5 14h9" },
+  research: {
+    name: "Research",
+    icon: "M12 2l4.5 4L12 10 7.5 6ZM7.5 6H7a2 2 0 0 0-2 2v7M16.5 6h.5a2 2 0 0 1 2 2v7M5 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM19 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z",
+  },
   reading: { name: "Reading", icon: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14" },
-  ideas: { name: "Life", icon: "m3 21 9-9M6 18l1-7 7-7a4.24 4.24 0 0 1 6 6l-7 7-7 1Zm7-5h4" },
+  ideas: {
+    name: "Life",
+    icon: "M2 16.5h20M6.5 16.5a5.5 5.5 0 0 1 11 0M12 4v3M4.5 7l2 2M19.5 7l-2 2M2 12l1.5.5M22 12l-1.5.5M6 20h12",
+  },
 }
 
 export function Icon({ path }: { path: string }) {
