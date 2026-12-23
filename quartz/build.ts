@@ -131,6 +131,14 @@ async function startServing(
   const watcher = chokidar.watch(".", {
     persistent: true,
     cwd: argv.directory,
+    // Keep edits under ignored vault folders out of the live preview, just like the initial build.
+    ignored: (fp) => {
+      const relative = toPosixPath(path.relative(argv.directory, fp))
+      return ctx.cfg.configuration.ignorePatterns.some((pattern) => {
+        const folder = pattern.replace(/\/\*\*$/, "")
+        return relative === folder || relative.startsWith(folder + "/")
+      })
+    },
     ignoreInitial: true,
   })
 

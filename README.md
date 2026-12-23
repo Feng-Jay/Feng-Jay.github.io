@@ -1,3 +1,9 @@
+# Fengjie Li 的主页和笔记
+
+在仓库根目录运行 `node quartz/bootstrap-cli.mjs build --serve`（也可以用 `npx quartz build --serve`），打开 [个人主页](http://localhost:8080/) 或 [Notes](http://localhost:8080/notes)。保存 Markdown 后会自动刷新，按 Ctrl+C 停止。
+
+当前版本的 `npx quartz sync` 默认执行 `git add .`，提交、拉取后强制推送到 `origin/v4`，触发 Cloudflare Pages 部署。同步前请用 `git status --short` 检查草稿、Obsidian 配置和构建产物。Quartz 过滤草稿只影响网页构建。
+
 # Quartz v4
 
 > “[One] who works with the door open gets all kinds of interruptions, but [they] also occasionally gets clues as to what the world is and what might be important.” — Richard Hamming

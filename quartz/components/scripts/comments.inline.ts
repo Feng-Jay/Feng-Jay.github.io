@@ -60,7 +60,7 @@ type GiscusElement = Omit<HTMLElement, "dataset"> & {
 
 document.addEventListener("nav", () => {
   const giscusContainer = document.querySelector(".giscus") as GiscusElement
-  if (!giscusContainer) {
+  if (!giscusContainer || ["localhost", "127.0.0.1"].includes(location.hostname)) {
     return
   }
 

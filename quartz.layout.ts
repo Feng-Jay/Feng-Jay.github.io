@@ -1,8 +1,6 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
-import { FullSlug, SimpleSlug } from "./quartz/util/path"
-
-const kbRoot = "kb" as FullSlug
+import { NotesFooter, NotesTop, NotesTrail } from "./quartz/components/NotesFrame"
 
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
@@ -10,89 +8,40 @@ export const sharedPageComponents: SharedLayout = {
   header: [],
   afterBody: [
     Component.Comments({
-      provider: 'giscus',
+      provider: "giscus",
       options: {
         // from data-repo
-        repo: 'Feng-Jay/Feng-Jay.github.io',
+        repo: "Feng-Jay/Feng-Jay.github.io",
         // from data-repo-id
-        repoId: 'R_kgDOH8cFTw',
+        repoId: "R_kgDOH8cFTw",
         // from data-category
-        category: 'Announcements',
+        category: "Announcements",
         // from data-category-id
-        categoryId: 'DIC_kwDOH8cFT84CoHp_',
-      }
+        categoryId: "DIC_kwDOH8cFT84CoHp_",
+      },
     }),
   ],
-  footer: Component.Footer({
-    links: {
-      Home: "/kb",
-      "Subscribe via RSS": "https://www.fengjieli.top/index.xml",
-      GitHub: "https://github.com/Feng-Jay",
-      "Personal Homepage": "/",
-    },
-  }),
+  footer: NotesFooter,
 }
 
-// components for pages that display a single page (e.g. a single note)
+// The horizontal masthead uses Quartz's left slot so its search dialog retains keyboard support.
 export const defaultContentPageLayout: PageLayout = {
   beforeBody: [
-    Component.Breadcrumbs({ rootSlug: kbRoot }),
+    NotesTrail,
     Component.ArticleTitle(),
-    Component.ContentMeta(),
+    Component.ContentMeta({ showComma: false }),
     Component.TagList(),
   ],
-  left: [
-    Component.PageTitle({ title: "Knowledge Base", rootSlug: kbRoot }),
-    Component.MobileOnly(Component.Spacer()),
-    Component.Flex({
-      components: [
-        {
-          Component: Component.Search(),
-          grow: true,
-        },
-        { Component: Component.Darkmode() },
-      ],
-    }),
-    // Component.Explorer(),
-    Component.DesktopOnly(
-      Component.RecentNotes({
-        title: "Recent Writing",
-        limit: 4,
-        showTags: true,
-        filter: (f) => !f.slug!.startsWith("ideas/index") && !f.slug!.startsWith("reading/index") && (f.slug!.startsWith("ideas/") || f.slug!.startsWith("reading/")),
-        linkToMore: "ideas/" as SimpleSlug,
-      }),
-    ),
-    Component.DesktopOnly(
-      Component.RecentNotes({
-        title: "Recent Notes",
-        limit: 2,
-        showTags: true,
-        filter: (f) => f.slug!.startsWith("research/") && !f.slug!.startsWith("research/index"),
-        linkToMore: "research/" as SimpleSlug,
-      }),
-    ),
-  ],
+  left: [NotesTop],
   right: [
     Component.Graph(),
-    Component.DesktopOnly(Component.TableOfContents()),
-    Component.Backlinks(),
+    Component.TableOfContents(),
+    Component.Backlinks({ hideWhenEmpty: false }),
   ],
 }
 
-// components for pages that display lists of pages  (e.g. tags or folders)
 export const defaultListPageLayout: PageLayout = {
-  beforeBody: [
-    Component.Breadcrumbs({ rootSlug: kbRoot }),
-    Component.ArticleTitle(),
-    Component.ContentMeta(),
-  ],
-  left: [
-    Component.PageTitle({ title: "Knowledge Base", rootSlug: kbRoot }),
-    Component.MobileOnly(Component.Spacer()),
-    Component.Search(),
-    Component.Darkmode(),
-    Component.Explorer(),
-  ],
+  beforeBody: [NotesTrail, Component.ArticleTitle()],
+  left: [NotesTop],
   right: [],
 }

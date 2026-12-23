@@ -10,8 +10,14 @@ cssclasses:
 <main class="shell-page" id="home">
 <div class="shell-terminal">
 <header class="shell-topbar">
-<a class="shell-host" href="/"><span>fengjie@wise</span>:~</a>
-<nav aria-label="Terminal shortcuts"><button type="button" data-command="about">/about</button><button type="button" data-command="research">/research</button><button type="button" data-command="publications">/publications</button><button type="button" data-command="kb">/kb</button><a href="https://github.com/Feng-Jay">github ↗</a></nav>
+<a class="shell-host" href="#home" data-no-popover="true"><span>fengjie@wise</span>:~</a>
+<nav aria-label="Terminal shortcuts">
+<button type="button" data-command="about" aria-controls="terminal-output">/about</button>
+<button type="button" data-command="research" aria-controls="terminal-output">/research</button>
+<button type="button" data-command="publications" aria-controls="terminal-output">/publications</button>
+<a href="./notes" data-router-ignore data-no-popover="true"><span>/notes</span></a>
+<a href="https://github.com/Feng-Jay">/github</a>
+</nav>
 </header>
 <section class="shell-boot" aria-label="Welcome">
 <p class="shell-dim">Last login: now on web</p>
@@ -32,17 +38,17 @@ cssclasses:
 <section class="shell-output" id="terminal-output" aria-label="Command output" aria-live="polite" aria-atomic="true">
 </section>
 </div>
-<p class="shell-hint" id="shell-hint">Try: ls · cat about.md · cd kb · ls research · cat research/paper_reading.md · open kb</p>
+<p class="shell-hint" id="shell-hint">Try: ls · cat about.md · cd notes · ls research · cat research/paper_reading.md · open notes</p>
 </div>
 <div hidden data-terminal-template="help">
 <div class="shell-result shell-help">
 <h2>Terminal Manual</h2>
 <div class="shell-help-grid">
 <section><h3>NAVIGATE</h3><dl><div><dt>ls [path]</dt><dd>List a directory.</dd></div><div><dt>tree [path]</dt><dd>Show its tree.</dd></div><div><dt>cd &lt;dir&gt;</dt><dd>Change directory.</dd></div><div><dt>cd .. / cd ~</dt><dd>Go up / home.</dd></div><div><dt>pwd</dt><dd>Print current path.</dd></div></dl></section>
-<section><h3>READ &amp; OPEN</h3><dl><div><dt>cat &lt;file&gt;</dt><dd>Read a note here.</dd></div><div><dt>less &lt;file&gt;</dt><dd>Alias of cat.</dd></div><div><dt>open &lt;path&gt;</dt><dd>Open the full page.</dd></div><div><dt>clear</dt><dd>Clear output.</dd></div></dl><h3>SHORTCUTS</h3><p><b>about</b> · <b>research</b> · <b>publications</b> · <b>education</b> · <b>interests</b> · <b>kb</b> · <b>judgement</b></p></section>
+<section><h3>READ &amp; OPEN</h3><dl><div><dt>cat &lt;file&gt;</dt><dd>Read a note here.</dd></div><div><dt>less &lt;file&gt;</dt><dd>Alias of cat.</dd></div><div><dt>open &lt;path&gt;</dt><dd>Open the full page.</dd></div><div><dt>clear</dt><dd>Clear output.</dd></div></dl><h3>SHORTCUTS</h3><p><b>about</b> · <b>research</b> · <b>publications</b> · <b>education</b> · <b>interests</b> · <b>notes</b> · <b>judgement</b></p></section>
 <section><h3>QUICK START</h3><pre class="shell-help-examples">ls
 cat publications.md
-cd kb
+cd notes
 ls ideas
 cat ideas/抽离.md
 cd research
@@ -55,7 +61,7 @@ open paper_reading.md</pre></section>
 <div hidden data-terminal-template="about">
 <div class="shell-result shell-about">
 <img src="/static/fengjie-li.jpg" alt="Portrait of Fengjie Li" width="460" height="460" />
-<div><h2>Fengjie Li</h2><p>Software engineering researcher and Ph.D. student at the Wise Software Engineering Lab (WISE), Tianjin University.</p><p>My work sits at the intersection of automated program repair, program analysis, and large language models for code—with an emphasis on fixes that are effective, reliable, and explainable.</p><p class="shell-links"><a href="https://scholar.google.com/citations?user=btcwJ_EAAAAJ&amp;hl=en">Google Scholar ↗</a><a href="https://github.com/Feng-Jay">GitHub ↗</a></p></div>
+<div><h2>Fengjie Li</h2><p>Software engineering researcher and Ph.D. student at the Wise Software Engineering Lab (WISE), Tianjin University.</p><p>My work sits at the intersection of automated program repair, program analysis, and large language models for code—with an emphasis on fixes that are effective, reliable, and explainable.</p><p class="shell-links"><a href="https://scholar.google.com/citations?user=btcwJ_EAAAAJ&amp;hl=en">Google Scholar</a><a href="https://github.com/Feng-Jay">GitHub</a></p></div>
 </div>
 </div>
 <div hidden data-terminal-template="research">
@@ -82,11 +88,11 @@ open paper_reading.md</pre></section>
 <li><span>2024</span><div><a href="https://doi.org/10.1145/3641848"><strong>Mapping APIs in Dynamic-typed Programs by Leveraging Transfer Learning</strong></a><p>Zhenfei Huang, Junjie Chen, Jiajun Jiang, Yihua Liang, Hanmo You, <b>Fengjie Li</b></p><small>ACM TOSEM · FSE 2025 Journal-First</small></div></li>
 </ol></div>
 </div>
-<div hidden data-terminal-template="kb">
-<div class="shell-result shell-portal"><p class="shell-path">~/knowledge-base</p><h2>Quartz Knowledge Base</h2><p>Research logs, reading notes, and unfinished thoughts kept as a connected digital garden.</p><a href="/kb">enter /kb →</a><p class="shell-dim">Tip: run <b>open kb</b> to enter directly.</p></div>
+<div hidden data-terminal-template="notes">
+<div class="shell-result shell-portal"><p class="shell-path">~/notes</p><h2>Notes</h2><p>Research notes, reading, and reflections on life as a Ph.D. student.</p><a href="./notes" data-router-ignore>Notes</a><p class="shell-dim">Tip: run <b>open notes</b> to enter directly.</p></div>
 </div>
 <div hidden data-terminal-template="judgement">
-<div class="shell-result shell-portal"><p class="shell-path">~/my-judgement</p><h2>My Judgement</h2><p>Subjective reviews of games, films, TV shows, and books—with scores and short verdicts.</p><a href="https://feng-jay.github.io/my-judgement/">open /judgement ↗</a><p class="shell-dim">Tip: run <b>open judgement</b> to enter directly.</p></div>
+<div class="shell-result shell-portal"><p class="shell-path">~/my-judgement</p><h2>My Judgement</h2><p>Subjective reviews of games, films, TV shows, and books—with scores and short verdicts.</p><a href="https://feng-jay.github.io/my-judgement/">open /judgement</a><p class="shell-dim">Tip: run <b>open judgement</b> to enter directly.</p></div>
 </div>
-<noscript><p class="shell-noscript">JavaScript is disabled. Visit <a href="/kb">the knowledge base</a>, <a href="https://github.com/Feng-Jay">GitHub</a>, or <a href="https://scholar.google.com/citations?user=btcwJ_EAAAAJ&amp;hl=en">Google Scholar</a>.</p></noscript>
+<noscript><p class="shell-noscript">JavaScript is disabled. Visit <a href="./notes" data-router-ignore>my notes</a>, <a href="https://github.com/Feng-Jay">GitHub</a>, or <a href="https://scholar.google.com/citations?user=btcwJ_EAAAAJ&amp;hl=en">Google Scholar</a>.</p></noscript>
 </main>

@@ -1,3 +1,3 @@
 ---
-title: insteresting ideas
+title: Life
 ---

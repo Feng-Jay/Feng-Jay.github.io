@@ -1,5 +1,6 @@
 import { QuartzConfig } from "./quartz/cfg"
 import * as Plugin from "./quartz/plugins"
+import { isNote } from "./quartz/util/notes"
 
 /**
  * Quartz 4 Configuration
@@ -92,10 +93,7 @@ const config: QuartzConfig = {
         enableSiteMap: true,
         enableRSS: true,
         rssFullHtml: true,
-        rssFilter: (file) => {
-          const slug = file.slug ?? ""
-          return /^(ideas|reading|research)\//.test(slug) && !slug.endsWith("/index")
-        },
+        rssFilter: isNote,
       }),
       Plugin.Assets(),
       Plugin.Static(),

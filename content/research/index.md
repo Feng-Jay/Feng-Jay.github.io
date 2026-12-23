@@ -1,3 +1,3 @@
 ---
-title: research notes
+title: Research
 ---

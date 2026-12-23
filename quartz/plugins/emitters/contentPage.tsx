@@ -12,6 +12,8 @@ import { Argv } from "../../util/ctx"
 import { FilePath, isRelativeURL, joinSegments, pathToRoot } from "../../util/path"
 import { defaultContentPageLayout, sharedPageComponents } from "../../../quartz.layout"
 import { Content } from "../../components"
+import { NotesHome } from "../../components/pages/NotesHome"
+import { isNote } from "../../util/notes"
 import chalk from "chalk"
 import { write } from "./helpers"
 import DepGraph from "../../depgraph"
@@ -59,6 +61,18 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
     ...userOpts,
   }
 
+  const notesLayout: FullPageLayout = {
+    head: opts.head,
+    header: [],
+    beforeBody: [],
+    pageBody: NotesHome,
+    afterBody: [],
+    left: [],
+    right: [],
+    footer: () => null,
+  }
+
+  const homeLayout: FullPageLayout = { ...notesLayout, pageBody: opts.pageBody }
   const { head: Head, header, beforeBody, pageBody, afterBody, left, right, footer: Footer } = opts
   const Header = HeaderConstructor()
   const Body = BodyConstructor()
@@ -73,6 +87,7 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
         ...header,
         ...beforeBody,
         pageBody,
+        NotesHome,
         ...afterBody,
         ...left,
         ...right,
@@ -86,6 +101,9 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
         const sourcePath = file.data.filePath!
         const slug = file.data.slug!
         graph.addEdge(sourcePath, joinSegments(ctx.argv.output, slug + ".html") as FilePath)
+        if (isNote(file.data)) {
+          graph.addEdge(sourcePath, joinSegments(ctx.argv.output, "notes.html") as FilePath)
+        }
 
         parseDependencies(ctx.argv, tree as Root, file).forEach((dep) => {
           graph.addEdge(dep as FilePath, sourcePath)
@@ -117,7 +135,8 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
           allFiles,
         }
 
-        const content = renderPage(cfg, slug, componentData, opts, externalResources)
+        const layout = slug === "notes" ? notesLayout : slug === "index" ? homeLayout : opts
+        const content = renderPage(cfg, slug, componentData, layout, externalResources)
         const fp = await write({
           ctx,
           content,

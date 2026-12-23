@@ -25,7 +25,7 @@ const shellCommandNames = [
   "publications",
   "education",
   "interests",
-  "kb",
+  "notes",
   "judgement",
   "github",
   "scholar",
@@ -74,11 +74,23 @@ function setupHomeTerminal() {
   const input = form?.querySelector<HTMLInputElement>("#shell-command")
   const activePrompt = form?.querySelector<HTMLElement>(".shell-prompt")
   if (!form || !output || !input || !activePrompt) return
+  bindHomeTerminal(form, output, input, activePrompt)
+}
+
+function bindHomeTerminal(
+  form: HTMLFormElement,
+  output: HTMLElement,
+  input: HTMLInputElement,
+  activePrompt: HTMLElement,
+) {
+  function noteLink(slug: string) {
+    return new URL("/" + encodeURI(slug), location.origin).href
+  }
 
   const commandButtons = document.querySelectorAll<HTMLButtonElement>("[data-command]")
   const history: string[] = []
-  const kbFiles = new Map<string, ContentRecord>()
-  const kbDirectories = new Set<string>(["kb"])
+  const noteFiles = new Map<string, ContentRecord>()
+  const noteDirectories = new Set<string>(["notes"])
   let historyIndex = 0
   let currentDirectory = ""
 
@@ -88,15 +100,15 @@ function setupHomeTerminal() {
       return response.json() as Promise<Record<string, ContentRecord>>
     })
     .then((index) => {
-      buildKbFileSystem(index)
+      buildNotesFileSystem(index)
     })
     .catch((error) => {
-      console.error("Unable to load the virtual knowledge base", error)
+      console.error("Unable to load the notes index", error)
     })
 
-  function buildKbFileSystem(index: Record<string, ContentRecord>) {
-    const kbIndex = index.kb
-    if (kbIndex) kbFiles.set("kb/README.md", kbIndex)
+  function buildNotesFileSystem(index: Record<string, ContentRecord>) {
+    const notesIndex = index.notes
+    if (notesIndex) noteFiles.set("notes/README.md", notesIndex)
 
     for (const record of Object.values(index)) {
       const slug = record.slug
@@ -110,14 +122,14 @@ function setupHomeTerminal() {
         /^(draft|草稿)(\b|\s|[:：_-])/i.test(record.title?.trim() ?? "")
       if (draftLike || (!isDirectoryIndex && !record.content?.trim())) continue
 
-      const parentSegments = leaf === "index" ? segments.slice(0, -1) : segments.slice(0, -1)
+      const parentSegments = segments.slice(0, -1)
       const fileName = leaf === "index" ? "README.md" : leaf.endsWith(".md") ? leaf : `${leaf}.md`
-      const virtualSegments = ["kb", ...parentSegments, fileName]
+      const virtualSegments = ["notes", ...parentSegments, fileName]
       const virtualPath = virtualSegments.join("/")
-      kbFiles.set(virtualPath, record)
+      noteFiles.set(virtualPath, record)
 
       for (let depth = 1; depth < virtualSegments.length - 1; depth++) {
-        kbDirectories.add(virtualSegments.slice(0, depth + 1).join("/"))
+        noteDirectories.add(virtualSegments.slice(0, depth + 1).join("/"))
       }
     }
   }
@@ -150,7 +162,15 @@ function setupHomeTerminal() {
     return line
   }
 
-  function showNode(command: string, node: Node) {
+  function markShortcut(active?: string) {
+    for (const button of commandButtons) {
+      if (button.dataset.command === active) button.setAttribute("aria-current", "true")
+      else button.removeAttribute("aria-current")
+    }
+  }
+
+  function showNode(command: string, node: Node, template?: string) {
+    markShortcut(template)
     const entry = document.createElement("div")
     entry.className = "shell-entry"
     entry.append(promptLine(command), node)
@@ -174,7 +194,7 @@ function setupHomeTerminal() {
       showText(command, `missing output: ${templateName}`, "error")
       return
     }
-    showNode(command, result)
+    showNode(command, result, templateName)
   }
 
   function resolvePath(rawPath: string) {
@@ -207,22 +227,22 @@ function setupHomeTerminal() {
     const alias = templateAliases[rawPath.toLowerCase()]
     const resolved = resolvePath(alias ?? rawPath)
     if (templateFiles[resolved]) return { path: resolved, template: templateFiles[resolved] }
-    const kbPath = kbFiles.has(resolved) ? resolved : `${resolved}.md`
-    const record = kbFiles.get(kbPath)
-    return record ? { path: kbPath, record } : undefined
+    const notePath = noteFiles.has(resolved) ? resolved : `${resolved}.md`
+    const record = noteFiles.get(notePath)
+    return record ? { path: notePath, record } : undefined
   }
 
   function directoryEntries(path: string): VirtualEntry[] {
     if (path === "") {
       return [
         ...Object.keys(templateFiles).map((name) => ({ name, path: name, kind: "file" as const })),
-        { name: "kb", path: "kb", kind: "directory" as const },
+        { name: "notes", path: "notes", kind: "directory" as const },
         ...Object.keys(externalLinks).map((name) => ({ name, path: name, kind: "link" as const })),
       ]
     }
 
     const entries = new Map<string, VirtualEntry>()
-    for (const directory of kbDirectories) {
+    for (const directory of noteDirectories) {
       const parts = directory.split("/")
       const parent = parts.slice(0, -1).join("/")
       if (parent === path) {
@@ -233,7 +253,7 @@ function setupHomeTerminal() {
         })
       }
     }
-    for (const filePath of kbFiles.keys()) {
+    for (const filePath of noteFiles.keys()) {
       const parts = filePath.split("/")
       const parent = parts.slice(0, -1).join("/")
       if (parent === path) {
@@ -258,7 +278,7 @@ function setupHomeTerminal() {
       showText(command, file.path, "success")
       return
     }
-    if (path !== "" && !kbDirectories.has(path)) {
+    if (path !== "" && !noteDirectories.has(path)) {
       showText(command, `ls: no such file or directory: ${rawPath || path}`, "error")
       return
     }
@@ -283,7 +303,7 @@ function setupHomeTerminal() {
   async function printTree(command: string, rawPath: string) {
     await contentIndexReady
     const path = resolvePath(rawPath)
-    if (path !== "" && !kbDirectories.has(path)) {
+    if (path !== "" && !noteDirectories.has(path)) {
       showText(command, `tree: not a directory: ${rawPath || path}`, "error")
       return
     }
@@ -311,7 +331,7 @@ function setupHomeTerminal() {
     const file = findFile(rawPath)
     if (!file) {
       const resolved = resolvePath(rawPath)
-      const reason = kbDirectories.has(resolved) ? "is a directory" : "no such file"
+      const reason = noteDirectories.has(resolved) ? "is a directory" : "no such file"
       showText(command, `cat: ${reason}: ${rawPath}`, "error")
       return
     }
@@ -335,7 +355,7 @@ function setupHomeTerminal() {
     const limit = 50000
     content.textContent = fullText.length > limit ? `${fullText.slice(0, limit)}\n\n[output truncated]` : fullText
     const link = document.createElement("a")
-    link.href = `/${encodeURI(record.slug)}`
+    link.href = noteLink(record.slug)
     link.textContent = "open full page →"
     result.append(path, heading, content, link)
     showNode(command, result)
@@ -344,7 +364,7 @@ function setupHomeTerminal() {
   async function changeDirectory(command: string, rawPath: string) {
     await contentIndexReady
     const target = resolvePath(rawPath || "~")
-    if (target !== "" && !kbDirectories.has(target)) {
+    if (target !== "" && !noteDirectories.has(target)) {
       showText(command, `cd: no such directory: ${rawPath}`, "error")
       return
     }
@@ -369,17 +389,17 @@ function setupHomeTerminal() {
       return
     }
     if (file?.record) {
-      window.location.assign(`/${encodeURI(file.record.slug)}`)
+      window.location.assign(noteLink(file.record.slug))
       return
     }
 
     const target = resolvePath(rawPath)
-    if (target === "kb") {
-      window.location.assign("/kb")
+    if (target === "notes" || rawPath === "notes") {
+      window.location.assign(noteLink("notes"))
       return
     }
-    if (kbDirectories.has(target) && target.startsWith("kb/")) {
-      window.location.assign(`/${encodeURI(target.slice(3))}/`)
+    if (noteDirectories.has(target) && target.startsWith("notes/")) {
+      window.location.assign(noteLink(target.slice("notes/".length) + "/"))
       return
     }
     showText(command, `open: no such file or directory: ${rawPath}`, "error")
@@ -396,6 +416,7 @@ function setupHomeTerminal() {
     const argument = firstSpace === -1 ? "" : command.slice(firstSpace + 1).trim()
 
     if (name === "clear") {
+      markShortcut()
       output.replaceChildren()
       output.scrollTop = 0
       return
@@ -436,8 +457,8 @@ function setupHomeTerminal() {
       showTemplate(command, templateFiles[templateFile])
       return
     }
-    if (name === "kb" || name === "notes") {
-      showTemplate(command, "kb")
+    if (name === "notes") {
+      showTemplate(command, "notes")
       return
     }
     if (name === "judgement" || name === "judgment") {
@@ -483,6 +504,7 @@ function setupHomeTerminal() {
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Tab") {
+      if (event.shiftKey || !input.value.trim()) return
       event.preventDefault()
       const value = normalizeShellCommand(input.value)
       const firstSpace = value.indexOf(" ")
