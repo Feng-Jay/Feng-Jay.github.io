@@ -161,8 +161,8 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       })),
   }
 
-  const width = graph.offsetWidth
-  const height = Math.max(graph.offsetHeight, 250)
+  const width = graph.clientWidth
+  const height = graph.clientHeight
 
   // we virtualize the simulation and use pixi to actually render it
   const simulation: Simulation<NodeData, LinkData> = forceSimulation<NodeData>(graphData.nodes)
@@ -353,6 +353,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   await app.init({
     width,
     height,
+    resizeTo: graph,
     antialias: true,
     autoStart: false,
     autoDensity: true,
@@ -496,10 +497,6 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   if (enableZoom) {
     select<HTMLCanvasElement, NodeData>(app.canvas).call(
       zoom<HTMLCanvasElement, NodeData>()
-        .extent([
-          [0, 0],
-          [width, height],
-        ])
         .scaleExtent([0.25, 4])
         .on("zoom", ({ transform }) => {
           currentTransform = transform
@@ -523,6 +520,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   let stopAnimation = false
   function animate(time: number) {
     if (stopAnimation) return
+    const { width, height } = app.screen
     for (const n of nodeRenderData) {
       const { x, y } = n.simulationData
       if (!x || !y) continue

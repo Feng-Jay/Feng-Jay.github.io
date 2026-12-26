@@ -1,3 +1,9 @@
+export function getAnchorTarget(hash: string) {
+  const id = hash.slice(1)
+  // GFM keeps percent escapes in footnote IDs, while heading IDs use plain text.
+  return document.getElementById(id) ?? document.getElementById(decodeURIComponent(id))
+}
+
 export function registerEscapeHandler(outsideContainer: HTMLElement | null, cb: () => void) {
   if (!outsideContainer) return
   function click(this: HTMLElement, e: HTMLElementEventMap["click"]) {

@@ -75,7 +75,40 @@
   }
 }
 
+[data-footnote-ref],
+[data-footnotes] li {
+  scroll-margin-top: 2rem;
+}
+
+.footnote-popover a,
+[data-footnotes] a {
+  hyphens: none;
+}
+
+.popover.footnote-popover {
+  padding: 0.45rem;
+
+  & > .popover-inner {
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 2rem));
+    max-height: min(16rem, 45vh);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+
+    & > :first-child {
+      margin-top: 0;
+    }
+    & > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
 a:hover .popover,
+sup:hover > .footnote-popover,
 .popover:hover {
   animation: dropin 0.3s ease;
   animation-fill-mode: forwards;

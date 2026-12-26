@@ -5,9 +5,9 @@ body:has(.notes-trail) .page > #quartz-body {
     "top top"
     "text tools"
     "bottom bottom";
-  grid-template-columns: minmax(0, 1fr) clamp(242px, 23vw, 276px);
+  grid-template-columns: minmax(0, 1fr) clamp(196px, 19vw, 224px);
   grid-template-rows: auto 1fr auto;
-  gap: 36px clamp(42px, 6vw, 82px);
+  gap: 36px clamp(36px, 5vw, 64px);
   max-width: 1060px;
   padding: 0 clamp(22px, 5vw, 56px);
   margin: 0 auto;
@@ -52,7 +52,7 @@ body:has(.notes-trail) .page > #quartz-body {
     top: 24px;
     padding: 0;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
     height: auto;
     max-height: calc(100vh - 48px);
     overflow-y: auto;
@@ -70,7 +70,7 @@ body:has(.notes-trail) .page > #quartz-body {
       margin: 0;
     }
     .graph-outer {
-      height: 252px;
+      height: 200px;
       margin: 10px 0 0;
       border-color: var(--line);
       border-radius: 10px;
@@ -105,7 +105,7 @@ body:has(.notes-trail) .page > #quartz-body {
     }
     .backlinks {
       border-top: 1px solid var(--line);
-      padding-top: 20px;
+      padding-top: 16px;
     }
   }
 
@@ -125,10 +125,17 @@ body:has(.notes-trail) .page > #quartz-body {
     row-gap: 24px;
     > .right.sidebar {
       position: static;
+      gap: 24px;
       max-height: none;
       overflow: visible;
       border-top: 1px solid var(--line);
       padding-top: 24px;
+      .graph-outer {
+        height: 252px;
+      }
+      .backlinks {
+        padding-top: 20px;
+      }
       .toc {
         order: -1;
       }
@@ -306,5 +313,18 @@ body:has(.notes-trail) .center {
         justify-content: flex-start;
       }
     }
+  }
+}
+
+:root[saved-theme="dark"] body:has(.notes-trail) .center article :is(strong, b) {
+  font-weight: 750;
+  // Some CJK fonts use the same face for semibold and bold.
+  -webkit-text-stroke-width: 0.025em;
+
+  a {
+    font-weight: inherit;
+  }
+  .katex {
+    -webkit-text-stroke-width: 0;
   }
 }

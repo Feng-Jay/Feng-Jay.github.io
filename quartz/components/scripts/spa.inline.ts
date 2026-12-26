@@ -1,6 +1,6 @@
 import micromorph from "micromorph"
 import { FullSlug, RelativeURL, getFullSlug, normalizeRelativeURLs } from "../../util/path"
-import { fetchCanonical } from "./util"
+import { fetchCanonical, getAnchorTarget } from "./util"
 
 // adapted from `micromorph`
 // https://github.com/natemoo-re/micromorph
@@ -107,8 +107,7 @@ async function _navigate(url: URL, isBack: boolean = false) {
   // scroll into place and add history
   if (!isBack) {
     if (url.hash) {
-      const el = document.getElementById(decodeURIComponent(url.hash.substring(1)))
-      el?.scrollIntoView()
+      getAnchorTarget(url.hash)?.scrollIntoView()
     } else {
       window.scrollTo({ top: 0 })
     }
@@ -154,8 +153,16 @@ function createRouter() {
       event.preventDefault()
 
       if (isSamePage(url) && url.hash) {
-        const el = document.getElementById(decodeURIComponent(url.hash.substring(1)))
+        const el = getAnchorTarget(url.hash)
         el?.scrollIntoView()
+        if (el?.matches("[data-footnotes] li, [data-footnote-ref]")) {
+          // A short page may already be at the bottom, with no visible scroll.
+          const highlight = { backgroundColor: "var(--highlight)" }
+          el.animate(
+            [highlight, { ...highlight, offset: 0.65 }, { backgroundColor: "transparent" }],
+            1800,
+          )
+        }
         history.pushState({}, "", url)
         return
       }

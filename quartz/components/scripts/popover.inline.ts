@@ -1,6 +1,61 @@
-import { computePosition, flip, inline, shift } from "@floating-ui/dom"
+import { autoUpdate, computePosition, flip, inline, shift } from "@floating-ui/dom"
 import { normalizeRelativeURLs } from "../../util/path"
-import { fetchCanonical } from "./util"
+import { fetchCanonical, getAnchorTarget } from "./util"
+
+function setupFootnotePreview(link: HTMLAnchorElement) {
+  const sup = link.closest("sup")
+  if (!sup || link.dataset.noPopover === "true") return
+
+  let preview: HTMLDivElement | undefined
+  let stopPositioning: (() => void) | undefined
+
+  function close() {
+    stopPositioning?.()
+    stopPositioning = undefined
+    preview?.remove()
+    preview = undefined
+    document.removeEventListener("keydown", onKey)
+  }
+
+  function onKey(event: KeyboardEvent) {
+    if (event.key === "Escape") close()
+  }
+
+  function open(event: PointerEvent) {
+    if (preview || event.pointerType === "touch") return
+    const note = getAnchorTarget(link.hash)
+    if (!note?.matches("[data-footnotes] li")) return
+
+    const copy = note.cloneNode(true) as HTMLElement
+    copy.querySelectorAll("[data-footnote-backref], .popover").forEach((el) => el.remove())
+    copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"))
+    const inner = document.createElement("div")
+    inner.className = "popover-inner"
+    inner.append(...copy.childNodes)
+
+    // Keep source links beside the superscript link so they remain independently clickable.
+    const popover = document.createElement("div")
+    popover.className = "popover footnote-popover"
+    popover.append(inner)
+    link.after(popover)
+    preview = popover
+    stopPositioning = autoUpdate(link, popover, async () => {
+      const { x, y } = await computePosition(link, popover, { middleware: [flip(), shift()] })
+      Object.assign(popover.style, { left: `${x}px`, top: `${y}px` })
+    })
+    document.addEventListener("keydown", onKey)
+  }
+
+  link.addEventListener("pointerenter", open)
+  link.addEventListener("click", close)
+  sup.addEventListener("pointerleave", close)
+  window.addCleanup(() => {
+    close()
+    link.removeEventListener("pointerenter", open)
+    link.removeEventListener("click", close)
+    sup.removeEventListener("pointerleave", close)
+  })
+}
 
 const p = new DOMParser()
 async function mouseEnterHandler(
@@ -105,6 +160,11 @@ async function mouseEnterHandler(
 document.addEventListener("nav", () => {
   const links = [...document.getElementsByClassName("internal")] as HTMLAnchorElement[]
   for (const link of links) {
+    if (link.hasAttribute("data-footnote-backref")) continue
+    if (link.hasAttribute("data-footnote-ref")) {
+      setupFootnotePreview(link)
+      continue
+    }
     link.addEventListener("mouseenter", mouseEnterHandler)
     window.addCleanup(() => link.removeEventListener("mouseenter", mouseEnterHandler))
   }
