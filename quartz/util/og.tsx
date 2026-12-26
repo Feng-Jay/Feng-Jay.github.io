@@ -1,64 +1,16 @@
-import { FontWeight, SatoriOptions } from "satori/wasm"
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import satori, { SatoriOptions } from "satori"
+import sharp from "sharp"
 import { GlobalConfiguration } from "../cfg"
 import { QuartzPluginData } from "../plugins/vfile"
 import { JSXInternal } from "preact/src/jsx"
 import { ThemeKey } from "./theme"
-
-/**
- * Get an array of `FontOptions` (for satori) given google font names
- * @param headerFontName name of google font used for header
- * @param bodyFontName name of google font used for body
- * @returns FontOptions for header and body
- */
-export async function getSatoriFont(headerFontName: string, bodyFontName: string) {
-  const headerWeight = 700 as FontWeight
-  const bodyWeight = 400 as FontWeight
-
-  // Fetch fonts
-  const headerFont = await fetchTtf(headerFontName, headerWeight)
-  const bodyFont = await fetchTtf(bodyFontName, bodyWeight)
-
-  // Convert fonts to satori font format and return
-  const fonts: SatoriOptions["fonts"] = [
-    { name: headerFontName, data: headerFont, weight: headerWeight, style: "normal" },
-    { name: bodyFontName, data: bodyFont, weight: bodyWeight, style: "normal" },
-  ]
-  return fonts
-}
-
-/**
- * Get the `.ttf` file of a google font
- * @param fontName name of google font
- * @param weight what font weight to fetch font
- * @returns `.ttf` file of google font
- */
-async function fetchTtf(fontName: string, weight: FontWeight): Promise<ArrayBuffer> {
-  try {
-    // Get css file from google fonts
-    const cssResponse = await fetch(
-      `https://fonts.googleapis.com/css2?family=${fontName}:wght@${weight}`,
-    )
-    const css = await cssResponse.text()
-
-    // Extract .ttf url from css file
-    const urlRegex = /url\((https:\/\/fonts.gstatic.com\/s\/.*?.ttf)\)/g
-    const match = urlRegex.exec(css)
-
-    if (!match) {
-      throw new Error("Could not fetch font")
-    }
-
-    // Retrieve font data as ArrayBuffer
-    const fontResponse = await fetch(match[1])
-
-    // fontData is an ArrayBuffer containing the .ttf file data (get match[1] due to google fonts response format, always contains link twice, but second entry is the "raw" link)
-    const fontData = await fontResponse.arrayBuffer()
-
-    return fontData
-  } catch (error) {
-    throw new Error(`Error fetching font: ${error}`)
-  }
-}
+import { i18n } from "../i18n"
+import { BuildCtx } from "./ctx"
+import { getIconCode, loadEmoji } from "./emoji"
+import { unescapeHTML } from "./escape"
+import { QUARTZ, joinSegments, FullSlug } from "./path"
 
 export type SocialImageOptions = {
   /**
@@ -99,53 +51,36 @@ export type SocialImageOptions = {
 
 export type UserOpts = Omit<SocialImageOptions, "imageStructure">
 
-export type ImageOptions = {
-  /**
-   * what title to use as header in image
-   */
-  title: string
-  /**
-   * what description to use as body in image
-   */
-  description: string
-  /**
-   * what fileName to use when writing to disk
-   */
-  fileName: string
-  /**
-   * what directory to store image in
-   */
-  fileDir: string
-  /**
-   * what file extension to use (should be `webp` unless you also change sharp conversion)
-   */
-  fileExt: string
-  /**
-   * header + body font to be used when generating satori image (as promise to work around sync in component)
-   */
-  fontsPromise: Promise<SatoriOptions["fonts"]>
-  /**
-   * `GlobalConfiguration` of quartz (used for theme/typography)
-   */
-  cfg: GlobalConfiguration
-  /**
-   * full file data of current page
-   */
-  fileData: QuartzPluginData
+// Satori cannot use the reader's system fonts. Share a single set of static
+// fonts across all cards so both Chinese and Latin glyphs are available offline.
+let cachedFonts: SatoriOptions["fonts"] | undefined
+function getSatoriFonts(): SatoriOptions["fonts"] {
+  cachedFonts ??= ([700, 400] as const).map((weight) => ({
+    name: "Noto Sans SC",
+    weight,
+    style: "normal",
+    data: readFileSync(joinSegments(QUARTZ, "fonts", `NotoSansSC-${weight}.woff`)),
+  }))
+  return cachedFonts
 }
+
+let iconPath: string | undefined
 
 // This is the default template for generated social image.
 export const defaultImage: SocialImageOptions["imageStructure"] = (
   cfg: GlobalConfiguration,
-  { colorScheme }: UserOpts,
+  { colorScheme, width }: UserOpts,
   title: string,
   description: string,
   fonts: SatoriOptions["fonts"],
   _fileData: QuartzPluginData,
 ) => {
-  const fontBreakPoint = 22
-  const useSmallerFont = title.length > fontBreakPoint
-  const iconPath = `https://${cfg.baseUrl}/static/icon.png`
+  // Allow a full em for CJK characters and reserve space for the icon and gap.
+  const titleWidth = Array.from(title).reduce((w, c) => w + (c.charCodeAt(0) < 128 ? 0.6 : 1), 0)
+  const availableWidth = width - 2 * 80 - 135 - 40
+  const titleSize = Math.max(44, Math.min(82, Math.floor(availableWidth / titleWidth)))
+  iconPath ??=
+    "data:image/png;base64," + readFileSync(joinSegments(QUARTZ, "static", "icon.png"), "base64")
 
   return (
     <div
@@ -175,9 +110,11 @@ export const defaultImage: SocialImageOptions["imageStructure"] = (
           style={{
             display: "flex",
             color: cfg.theme.colors[colorScheme].dark,
-            fontSize: useSmallerFont ? 70 : 82,
+            fontSize: titleSize,
+            fontWeight: 700,
+            lineHeight: 1.3,
             fontFamily: fonts[0].name,
-            maxWidth: "70%",
+            flex: 1,
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}
@@ -187,7 +124,7 @@ export const defaultImage: SocialImageOptions["imageStructure"] = (
               margin: 0,
               overflow: "hidden",
               textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              lineClamp: 2,
             }}
           >
             {title}
@@ -199,6 +136,8 @@ export const defaultImage: SocialImageOptions["imageStructure"] = (
           display: "flex",
           color: cfg.theme.colors[colorScheme].dark,
           fontSize: 44,
+          fontWeight: 400,
+          lineHeight: 1.4,
           fontFamily: fonts[1].name,
           maxWidth: "100%",
           maxHeight: "40%",
@@ -208,9 +147,7 @@ export const defaultImage: SocialImageOptions["imageStructure"] = (
         <p
           style={{
             margin: 0,
-            display: "-webkit-box",
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: 3,
+            lineClamp: 3,
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}
@@ -220,4 +157,62 @@ export const defaultImage: SocialImageOptions["imageStructure"] = (
       </div>
     </div>
   )
+}
+
+export function socialImageInfo(ctx: BuildCtx, fileData: QuartzPluginData) {
+  const cfg = ctx.cfg.configuration
+  const settings = cfg.generateSocialImages
+  const options: SocialImageOptions = {
+    colorScheme: "lightMode",
+    width: 1200,
+    height: 630,
+    imageStructure: defaultImage,
+    excludeRoot: true,
+    ...(typeof settings === "object" ? settings : {}),
+  }
+  const defaults = i18n(cfg.locale).propertyDefaults
+  const meta = fileData.frontmatter
+  const title = (meta?.title ?? defaults.title) + (cfg.pageTitleSuffix ?? "")
+  const description =
+    (typeof meta?.socialDescription === "string" && meta.socialDescription) ||
+    meta?.description ||
+    unescapeHTML(fileData.description?.trim() ?? defaults.description)
+
+  // Use an ASCII URL that changes when the text changes, even if the page URL stays the same.
+  let imageSlug: FullSlug | undefined
+  if (
+    settings &&
+    !ctx.argv.serve &&
+    fileData.filePath &&
+    !(options.excludeRoot && fileData.slug === "index") &&
+    !meta?.socialImage
+  ) {
+    const key = createHash("sha256")
+      .update(JSON.stringify([fileData.slug, title, description, options]))
+      .digest("hex")
+      .slice(0, 20)
+    imageSlug = `static/social-images/${key}` as FullSlug
+  }
+  return { title, description, options, imageSlug }
+}
+
+export async function renderSocialImage(
+  cfg: GlobalConfiguration,
+  fileData: QuartzPluginData,
+  { title, description, options }: ReturnType<typeof socialImageInfo>,
+) {
+  const fonts = getSatoriFonts()
+  const image = options.imageStructure(cfg, options, title, description, fonts, fileData)
+  const svg = await satori(image, {
+    width: options.width,
+    height: options.height,
+    fonts,
+    loadAdditionalAsset: async (languageCode, segment) => {
+      if (languageCode === "emoji") {
+        return `data:image/svg+xml;base64,${btoa(await loadEmoji(getIconCode(segment)))}`
+      }
+      return []
+    },
+  })
+  return sharp(Buffer.from(svg)).png().toBuffer()
 }

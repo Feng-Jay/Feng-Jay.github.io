@@ -14,6 +14,7 @@ import { defaultContentPageLayout, sharedPageComponents } from "../../../quartz.
 import { Content } from "../../components"
 import { NotesHome } from "../../components/pages/NotesHome"
 import { isNote } from "../../util/notes"
+import { renderSocialImage, socialImageInfo } from "../../util/og"
 import chalk from "chalk"
 import { write } from "./helpers"
 import DepGraph from "../../depgraph"
@@ -122,6 +123,12 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
         const slug = file.data.slug!
         if (slug === "index") {
           containsIndex = true
+        }
+
+        const card = socialImageInfo(ctx, file.data)
+        if (card.imageSlug) {
+          const png = await renderSocialImage(cfg, file.data, card)
+          fps.push(await write({ ctx, slug: card.imageSlug, ext: ".png", content: png }))
         }
 
         const externalResources = pageResources(pathToRoot(slug), file.data, resources)
