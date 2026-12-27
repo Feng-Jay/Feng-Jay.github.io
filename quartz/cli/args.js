@@ -44,17 +44,29 @@ export const SyncArgv = {
   message: {
     string: true,
     alias: ["m"],
-    describe: "option to override the default Quartz commit message",
+    describe: "commit message",
   },
   push: {
     boolean: true,
     default: true,
-    describe: "push updates to your Quartz fork",
+    describe: "push commits directly to origin/v4",
   },
   pull: {
     boolean: true,
     default: true,
-    describe: "pull updates from your Quartz fork",
+    describe: "fetch and integrate updates from origin/v4",
+  },
+}
+
+export const PrArgv = {
+  ...SyncArgv,
+  message: {
+    ...SyncArgv.message,
+    describe: "commit message and title for a new pull request",
+  },
+  push: {
+    ...SyncArgv.push,
+    describe: "push a sync branch and open or update a GitHub pull request into v4",
   },
 }
 
@@ -63,8 +75,7 @@ export const BuildArgv = {
   output: {
     string: true,
     alias: ["o"],
-    default: "public",
-    describe: "output folder for files",
+    describe: "output folder (defaults to public, or .quartz-cache/preview with --serve)",
   },
   serve: {
     boolean: true,

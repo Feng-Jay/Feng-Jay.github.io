@@ -1,3 +1,4 @@
-/.quartz-cache/
+.quartz-cache/
+.DS_Store
 /Notes-local/
 /Notes-preview.html

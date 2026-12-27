@@ -15,6 +15,7 @@ import { WebSocketServer } from "ws"
 import { randomUUID } from "crypto"
 import { Mutex } from "async-mutex"
 import { CreateArgv } from "./args.js"
+import { sync, syncPR } from "./sync.js"
 import { globby } from "globby"
 import {
   exitIfCancel,
@@ -26,7 +27,6 @@ import {
 import {
   UPSTREAM_NAME,
   QUARTZ_SOURCE_BRANCH,
-  ORIGIN_NAME,
   version,
   fp,
   cacheFile,
@@ -226,9 +226,12 @@ See the [documentation](https://quartz.jzhao.xyz) for how to get started.
  */
 export async function handleBuild(argv) {
   console.log(chalk.bgGreen.black(`\n Quartz v${version} \n`))
+  // Keep local preview files and the compiled bundle out of tracked build directories.
+  argv.output ||= argv.serve ? ".quartz-cache/preview" : "public"
+  const buildFile = argv.serve ? ".quartz-cache/transpiled-build.mjs" : cacheFile
   const ctx = await esbuild.context({
     entryPoints: [fp],
-    outfile: cacheFile,
+    outfile: buildFile,
     bundle: true,
     keepNames: true,
     minifyWhitespace: true,
@@ -312,8 +315,7 @@ export async function handleBuild(argv) {
     release()
 
     if (argv.bundleInfo) {
-      const outputFileName = "quartz/.quartz-cache/transpiled-build.mjs"
-      const meta = result.metafile.outputs[outputFileName]
+      const meta = result.metafile.outputs[path.posix.normalize(buildFile)]
       console.log(
         `Successfully transpiled ${Object.keys(meta.inputs).length} files (${prettyBytes(
           meta.bytes,
@@ -324,8 +326,7 @@ export async function handleBuild(argv) {
 
     // bypass module cache
     // https://github.com/nodejs/modules/issues/307
-    const { default: buildQuartz } = await import(`../../${cacheFile}?update=${randomUUID()}`)
-    // ^ this import is relative, so base "cacheFile" path can't be used
+    const { default: buildQuartz } = await import(`../../${buildFile}?update=${randomUUID()}`)
 
     cleanupBuild = await buildQuartz(argv, buildMutex, clientRefresh)
     clientRefresh()
@@ -442,7 +443,9 @@ export async function handleBuild(argv) {
       ),
     )
     console.log("hint: exit with ctrl+c")
-    const paths = await globby(["**/*.ts", "**/*.tsx", "**/*.scss", "package.json"])
+    const paths = await globby(["**/*.ts", "**/*.tsx", "**/*.scss", "package.json"], {
+      ignore: ["**/node_modules/**"],
+    })
     chokidar
       .watch(paths, { ignoreInitial: true })
       .on("add", () => build(clientRefresh))
@@ -516,70 +519,15 @@ export async function handleRestore(argv) {
 }
 
 /**
- * Handles `npx quartz sync`
- * @param {*} argv arguments for `sync`
+ * Handles `npx quartz sync` and `npx quartz pr`.
  */
-export async function handleSync(argv) {
-  const contentFolder = resolveContentPath(argv.directory)
+export async function handleSync(argv, command) {
   console.log(chalk.bgGreen.black(`\n Quartz v${version} \n`))
-  console.log("Backing up your content")
-
-  if (argv.commit) {
-    const contentStat = await fs.promises.lstat(contentFolder)
-    if (contentStat.isSymbolicLink()) {
-      const linkTarg = await fs.promises.readlink(contentFolder)
-      console.log(chalk.yellow("Detected symlink, trying to dereference before committing"))
-
-      // stash symlink file
-      await stashContentFolder(contentFolder)
-
-      // follow symlink and copy content
-      await fs.promises.cp(linkTarg, contentFolder, {
-        recursive: true,
-        preserveTimestamps: true,
-      })
-    }
-
-    const currentTimestamp = new Date().toLocaleString("en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    })
-    const commitMessage = argv.message ?? `Quartz sync: ${currentTimestamp}`
-    spawnSync("git", ["add", "."], { stdio: "inherit" })
-    spawnSync("git", ["commit", "-m", commitMessage], { stdio: "inherit" })
-
-    if (contentStat.isSymbolicLink()) {
-      // put symlink back
-      await popContentFolder(contentFolder)
-    }
+  try {
+    if (command === "pr") syncPR(argv)
+    else sync(argv)
+  } catch (error) {
+    console.error(chalk.red(error.message))
+    process.exitCode = 1
   }
-
-  await stashContentFolder(contentFolder)
-
-  if (argv.pull) {
-    console.log(
-      "Pulling updates from your repository. You may need to resolve some `git` conflicts if you've made changes to components or plugins.",
-    )
-    try {
-      gitPull(ORIGIN_NAME, QUARTZ_SOURCE_BRANCH)
-    } catch {
-      console.log(chalk.red("An error occurred above while pulling updates."))
-      await popContentFolder(contentFolder)
-      return
-    }
-  }
-
-  await popContentFolder(contentFolder)
-  if (argv.push) {
-    console.log("Pushing your changes")
-    const res = spawnSync("git", ["push", "-uf", ORIGIN_NAME, QUARTZ_SOURCE_BRANCH], {
-      stdio: "inherit",
-    })
-    if (res.status !== 0) {
-      console.log(chalk.red(`An error occurred above while pushing to remote ${ORIGIN_NAME}.`))
-      return
-    }
-  }
-
-  console.log(chalk.green("Done!"))
 }

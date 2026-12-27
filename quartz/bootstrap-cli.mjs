@@ -8,7 +8,7 @@ import {
   handleRestore,
   handleSync,
 } from "./cli/handlers.js"
-import { CommonArgv, BuildArgv, CreateArgv, SyncArgv } from "./cli/args.js"
+import { CommonArgv, BuildArgv, CreateArgv, SyncArgv, PrArgv } from "./cli/args.js"
 import { version } from "./cli/constants.js"
 
 yargs(hideBin(process.argv))
@@ -29,9 +29,10 @@ yargs(hideBin(process.argv))
       await handleRestore(argv)
     },
   )
-  .command("sync", "Sync your Quartz to and from GitHub.", SyncArgv, async (argv) => {
-    await handleSync(argv)
-  })
+  .command("sync", "Commit and sync changes directly with origin/v4.", SyncArgv, (argv) =>
+    handleSync(argv, "sync"),
+  )
+  .command("pr", "Open or update a pull request into v4.", PrArgv, (argv) => handleSync(argv, "pr"))
   .command("build", "Build Quartz into a bundle of static HTML files", BuildArgv, async (argv) => {
     await handleBuild(argv)
   })
